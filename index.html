@@ -38,6 +38,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax
 .s{border:0;width:50px;padding:0;font-size:22px}
 .s[aria-pressed=true]{background:none;color:light-dark(#b86e00,var(--or))}
 #more{margin:16px}
+#links{display:flex;flex-wrap:wrap;gap:0 18px;padding:4px 16px;border-bottom:1px solid var(--line)}#links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;overflow-wrap:anywhere}
 #met{background:var(--sky);border-top:2px solid var(--ink);padding:8px max(12px,2.5vw)}
 .mr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #met button{padding:0 12px}#mp{background:var(--or);border-color:#111;color:#111;font-weight:600;min-width:84px}
@@ -101,7 +102,7 @@ a{color:inherit;text-underline-offset:3px}
 <header><h1><button id="home" title="처음으로">리얼북 곡 찾기</button></h1>
 <input id="q" type="search" autocomplete="off" placeholder="곡 제목 (영어, 한글, 일부만 써도 됩니다)" aria-label="곡 제목 검색">
 <div class="row" id="books" role="group" aria-label="책 고르기"></div></header>
-<main><section id="left" aria-label="검색 결과"><div id="cnt"><span id="n" aria-live="polite"></span><span><button id="h2" hidden>처음으로</button> <button id="copy" hidden>목록 복사</button></span></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
+<main><section id="left" aria-label="검색 결과"><nav id="links" aria-label="링크" hidden></nav><div id="cnt"><span id="n" aria-live="polite"></span><span><button id="h2" hidden>처음으로</button> <button id="copy" hidden>목록 복사</button></span></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
 <section id="right" aria-label="악보"><div id="bk"><button id="back">← 목록으로</button><button id="h3">처음으로</button></div>
 <h2 id="ti"></h2><div class="v" id="vers"></div><p id="where"></p>
 <div class="v"><a id="yt" class="lk" target="_blank" rel="noopener">유튜브에서 듣기</a><button id="lk">곡 링크 복사</button></div>
@@ -1515,6 +1516,9 @@ function start(d){
  d=d||{};if(d.st)st=d.st;$('q').value=st.q;chips();search();
  if(!fromHash()){const t=T.find(t=>t.t===(d.t||'It Could Happen To You'));open(t,null,false);if(d.open)document.body.classList.add('open')}
  restore()}
+fetch('links.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+ const L=t.split(/\r?\n/).filter(x=>x.trim()&&!/^\s*[#\ufeff]*#/.test(x)).map(x=>{const m=x.match(/https?:\/\/\S+/);return m&&[x.slice(0,m.index).replace(/[\s|｜:：,\ufeff-]+$/,'').replace(/^[\s\ufeff]+/,'')||m[0],m[0]]}).filter(Boolean);
+ $('links').replaceChildren(...L.map(([n,u])=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}));$('links').hidden=!L.length}).catch(()=>{});
 start();
 }
 </script></body></html>

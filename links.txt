@@ -1,0 +1,7 @@
+# 사이트 맨 위에 보일 링크를 한 줄에 하나씩 적습니다.
+# 쓰는 방법:  이름 | https://주소
+# 앞에 # 이 붙은 줄은 사이트에 나오지 않습니다.
+#
+# 예) 합주 일정 | https://calendar.google.com/...
+# 예) 연습 재생목록 | https://www.youtube.com/playlist?list=...
+
