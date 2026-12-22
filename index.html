@@ -75,6 +75,20 @@ a{color:inherit;text-underline-offset:3px}
  main{display:block;overflow:hidden}#left,#right{height:100%}#left{border:0}#right{display:none}
  body.open #left,body.open header{display:none}body.open #right{display:flex}#back{display:block;align-self:flex-start}
  h1{font-size:32px}}
+#fit,#keys{display:none}
+@media(min-width:1100px){
+ header{display:flex;align-items:center;gap:20px;padding:10px 20px}h1{font-size:28px;margin:0;flex:none}#q{flex:1 1 260px;height:46px;font-size:17px}.row{margin:0;flex:0 1 auto}
+ main{grid-template-columns:clamp(260px,22vw,340px) minmax(0,1fr)}
+ #right{container-type:size;display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,25vw,400px);grid-template-rows:repeat(13,auto) 1fr;column-gap:24px;row-gap:0;padding:14px 20px;align-items:start}
+ #pane{display:contents}#right>*,#pane>*{grid-column:2;margin:0 0 12px}
+ #sheet{grid-column:1;grid-row:1/-1;justify-self:center;position:sticky;top:0;margin:0}
+ #sheet canvas,#sheet img{width:auto;max-width:100%;max-height:calc(100cqh - 2px)}#blank{max-width:620px}
+ #right h2{font-size:32px}#nav{order:1}#msg{order:2}#ch{order:3}#pane>.v:not(#nav){order:4}#right>.small{order:5}
+ .bars div{font-size:15px;min-height:44px;padding:4px;gap:2px 6px}#ch{padding:12px}#ch button{padding:0 8px;font-size:14px}#ch .v{gap:6px}#key{min-width:3.6em}
+ #nav{display:grid;grid-template-columns:1fr 1fr}#nav button{padding:0 6px}
+ #fit{display:block}#keys{display:block}
+ .big main{grid-template-columns:minmax(0,1fr)}.big #left{display:none}
+ .big #sheet{position:relative;width:100%;max-width:1150px}.big #sheet canvas,.big #sheet img{width:100%;max-height:none}}
 </style></head><body>
 <header><h1>리얼북 곡 찾기</h1>
 <input id="q" type="search" autocomplete="off" placeholder="곡 제목 (영어, 한글, 일부만 써도 됩니다)" aria-label="곡 제목 검색">
@@ -86,7 +100,7 @@ a{color:inherit;text-underline-offset:3px}
 <div class="v" id="tabs" role="group" aria-label="보기" hidden><button id="ts">악보</button><button id="tc">코드 진행</button></div>
 <section id="ch" aria-label="코드 진행" hidden><div class="v" id="inst" role="group" aria-label="악기 조"></div><div class="v"><button id="dn">반음 ↓</button><span id="key" aria-live="polite"></span><button id="up">반음 ↑</button><button id="zero">원래 키</button></div><div id="grid"></div><p class="small" id="cn" style="margin-top:12px"></p></section>
 <div id="pane"><p id="msg" role="status"></p>
-<div class="v" id="nav" hidden><button id="pv">← 앞 쪽</button><button id="nx">다음 쪽 →</button></div>
+<div class="v" id="nav" hidden><button id="pv">← 앞 쪽</button><button id="nx">다음 쪽 →</button><button id="sv">이미지 저장</button><button id="fit" aria-pressed="false">크게 보기</button></div>
 <div id="sheet"><canvas id="cv" hidden></canvas><div id="blank"><svg viewBox="0 0 600 190" role="img" aria-label="빈 오선지"><g id="st" stroke="#111" stroke-width="1.4"></g></svg>
 <p id="bt">이 책의 PDF(권별 파일이나 통합본)를 가지고 있으면 여기에서 바로 볼 수 있습니다. 파일은 이 기기 안에만 저장되고 어디로도 올라가지 않습니다.</p>
 <div class="v"><button id="pick">내 PDF 열기</button></div></div></div>
@@ -95,6 +109,7 @@ a{color:inherit;text-underline-offset:3px}
 </div>
 <p class="small" id="have"></p>
 <p class="small">쪽수는 1권 5판(512쪽), 2권(422쪽), 3권(366쪽), 보컬북(493쪽) PDF 기준입니다. 다른 판본은 쪽수가 다릅니다.</p>
+<p class="small" id="keys">단축키: ← → 쪽 넘기기, / 검색창, 검색창에서 ↑ ↓ 곡 이동, Esc 크게 보기 끝내기</p>
 </section></main>
 <section id="met" aria-label="메트로놈"><div class="mr"><button id="mp" aria-pressed="false">▶ 박자</button><button id="m1" aria-label="템포 내리기">−</button><input id="mb" type="number" inputmode="numeric" min="30" max="320" aria-label="템포 BPM"><button id="m2" aria-label="템포 올리기">+</button><div id="md" aria-hidden="true"></div><button id="mx" aria-expanded="false" aria-controls="mo">설정</button></div>
 <div class="mr" id="mo" hidden><button id="mt">탭해서 템포 맞추기</button><label>박자 <select id="ms"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="5">5/4</option><option value="6">6/8</option><option value="7">7/4</option></select></label><label>클릭 <select id="mm"><option value="all">모든 박</option><option value="24">2·4박만</option><option value="one">첫 박만</option><option value="sw">스윙 8분</option></select></label></div></section>
@@ -1296,7 +1311,7 @@ function tr(n,from,to){ // move by letter as well as pitch, so spelling follows 
  const o=l+(d===1?'#':d===-1?'b':'');return Math.abs(d)>1||['E#','B#','Cb','Fb'].includes(o)?KEYS[x]:o}
 const pretty=n=>n.replace('b','♭').replace('#','♯');
 function chords(){
- const c=C[cur.t],on=!!c&&(tab?tab==='c':!files[ref.b]);$('tabs').hidden=!c;$('ch').hidden=!on;$('pane').hidden=on;$('ts').setAttribute('aria-pressed',!on);$('tc').setAttribute('aria-pressed',on);if(!on)return;
+ const c=C[cur.t],on=!!c&&(wide.matches||(tab?tab==='c':!files[ref.b]));$('tabs').hidden=!c||wide.matches;$('ch').hidden=!on;$('pane').hidden=on&&!wide.matches;$('ts').setAttribute('aria-pressed',!on);$('tc').setAttribute('aria-pressed',on);if(!on)return;
  const[k,note,...S]=c,to=shift(cur)?KEYS[(pc(k)+shift(cur))%12]:k,sm=semi[cur.t]||0;
  $('inst').replaceChildren(...INST.map(([i,n])=>{const b=el('button',n);b.setAttribute('aria-pressed',inst===i);b.onclick=()=>{inst=i;save('rb-inst',i);chords()};return b}));
  $('key').textContent=pretty(to)+' 키';$('zero').disabled=!sm;
@@ -1306,7 +1321,7 @@ function chords(){
  $('grid').replaceChildren(...S.flatMap(([n,x])=>{const g=el('div');g.className='bars';
   g.append(...x.split('|').map(b=>{const d=el('div');d.append(...(b==='%'?[el('span','％')]:b.split(' ').map(one)));return d}));return[el('h3',n),g]}))}
 let fav=new Set(load('rb-fav',[])),st={q:'',b:'',max:80},cur=null,ref=null,page=0,hits=[];
-const files={},docs={};
+const files={},docs={},wide=matchMedia('(min-width:1100px)');
 // one merged PDF of all four books (12 index pages, then vol 1, 2, 3, vocal) stands in for any book not opened on its own
 const ALL={pages:1805,at:{1:12,2:524,3:946,v:1312}},merged=b=>!!files.a&&files[b]===files.a,fill=()=>{if(files.a)for(const b in B)files[b]??=files.a};
 
@@ -1370,7 +1385,7 @@ async function render(){
  try{const d=await(docs[k]??=read(f).catch(e=>{delete docs[k];throw e}));
   const p=await d.getPage(page+(k==='a'?ALL.at[b]:0));if(my!==seq)return;
   if(job){job.cancel();await job.promise.catch(()=>{})}if(my!==seq)return;
-  const c=$('cv');c.hidden=false;const w=$('sheet').clientWidth*Math.min(devicePixelRatio||1,2),v=p.getViewport({scale:Math.max(w,900)/p.getViewport({scale:1}).width});
+  const c=$('cv');c.hidden=false;const w=(wide.matches?Math.min(1150,$('right').clientWidth-350):$('sheet').clientWidth)*Math.min(devicePixelRatio||1,2),v=p.getViewport({scale:Math.max(w,900)/p.getViewport({scale:1}).width});
   c.width=v.width;c.height=v.height;job=p.render({canvasContext:c.getContext('2d'),viewport:v});await job.promise;
   if(my===seq)$('msg').textContent=page===ref.pdf?'':`PDF ${page}페이지를 보는 중`}
  catch(e){if(my===seq&&e.name!=='RenderingCancelledException')$('msg').textContent='악보를 열지 못했습니다: '+e.message}}
@@ -1394,12 +1409,34 @@ async function take(list){
  $('msg').textContent='';show();if(bad.length){++seq;const m=bad.join(' ');if(files[ref.b])render().then(()=>$('msg').textContent=m);else $('msg').textContent=m}}
 $('pick').onclick=$('add').onclick=()=>$('file').click();
 $('file').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)take(l)};
+// ---- save the page on screen as an image ----
+let shotK,shotB;
+async function shot(){ // {blob, ext}; kept, so a second tap can save at once
+ const b=ref.b,pg=page,id=b+pg+(files[b]?'f':'');if(shotK===id)return shotB;let o;
+ if(files[b]){const k=merged(b)?'a':b,d=await(docs[k]??=read(files[b])),q=await d.getPage(pg+(k==='a'?ALL.at[b]:0)),c=el('canvas'),v=q.getViewport({scale:1700/q.getViewport({scale:1}).width});
+  c.width=v.width;c.height=v.height;await q.render({canvasContext:c.getContext('2d'),viewport:v}).promise;o={blob:await new Promise(ok=>c.toBlob(ok,'image/png')),ext:'png'};c.width=0}
+ 
+ if(!o.blob)throw Error('이미지를 만들지 못했습니다.');shotK=id;return shotB=o}
+async function keep(name,blob){ // iPhone and iPad: the share sheet has "save image"; elsewhere a normal download
+ const f=new File([blob],name,{type:blob.type}),ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ if(ios&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
+ const a=el('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('sv').onclick=async()=>{const b=$('sv'),t=cur,rr=ref,pg=page,done=m=>{b.textContent=m;setTimeout(()=>b.textContent='이미지 저장',2500)};if(b.disabled)return;b.disabled=true;b.textContent='준비 중…';if(/^이 화면에서는|^이미지를/.test($('msg').textContent))$('msg').textContent='';
+ try{const o=await shot();await keep((t.t+' ('+B[rr.b].n+' '+(pg===rr.pdf?rr.lab:'PDF '+pg+'페이지')+')').replace(/[\\/:*?"<>|]/g,'')+'.'+o.ext,o.blob);done('저장했습니다')}
+ catch(e){const c=typeof e?.code==='string'?e.code:e?.name;if(c==='declined'||c==='AbortError')done('이미지 저장');else if(c==='NotAllowedError')done('한 번 더 눌러 주세요');else{done('저장하지 못했습니다');$('msg').textContent=/unavail|not_granted|capab/.test(c)?'이 화면에서는 저장할 수 없습니다. 브라우저에서 이 페이지를 열거나 악보를 길게 눌러 저장해 주세요.':'이미지를 저장하지 못했습니다: '+(e?.message||c)}}
+ finally{b.disabled=false}};
+const big=on=>{document.body.classList.toggle('big',on);$('fit').textContent=on?'한 화면에 맞추기':'크게 보기';$('fit').setAttribute('aria-pressed',on);$('right').scrollTop=0};
+$('fit').onclick=()=>big(!document.body.classList.contains('big'));$('q').onfocus=()=>big(false);wide.onchange=()=>{big(false);if(cur)show()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(e.key==='/'){e.preventDefault();$('q').focus();$('q').select()}
+ else if(e.key==='Escape')big(false);
+ else{const b=e.key==='ArrowLeft'?$('pv'):e.key==='ArrowRight'?$('nx'):null;if(b&&b.offsetParent&&!b.disabled){e.preventDefault();b.click();$('right').scrollTop=0}}});
 $('pv').onclick=()=>{page--;render()};$('nx').onclick=()=>{page++;render()};
 $('back').onclick=()=>document.body.classList.remove('open');
 $('more').onclick=()=>{st.max+=200;draw()};
 $('copy').onclick=async e=>{const b=e.target,x=hits.map((t,i)=>`${i+1}. ${t.t} (${where(t)})`).join('\n');try{await navigator.clipboard.writeText(x);b.textContent='복사했습니다'}catch{b.textContent='복사하지 못했습니다'}setTimeout(()=>b.textContent='목록 복사',1800)};
 $('q').oninput=e=>{st.q=e.target.value;st.max=80;search();$('left').scrollTop=0};
-$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&hits[0])open(hits[0],null,true)};
+$('q').onkeydown=e=>{if(wide.matches&&!e.isComposing&&/^Arrow(Up|Down)$/.test(e.key)&&hits.length){e.preventDefault();const i=hits.indexOf(cur),n=Math.max(0,Math.min(Math.min(hits.length,st.max)-1,i+(e.key==='ArrowDown'?1:-1)));open(hits[n],null,true);$('list').children[n]?.scrollIntoView({block:'nearest'});return}if(e.key==='Enter'&&!e.isComposing&&hits[0])open(hits[0],null,true)};
 // ---- metronome: clicks are booked ahead on the audio clock, so the beat stays even while the page is busy ----
 const M={bpm:120,n:4,mode:'all',...load('rb-met',{})},tempo=load('rb-bpm',{});let ac,tick,next=0,beat=0,queue=[],taps=[],raf,lock;
 const clicks=i=>M.mode==='all'||M.mode==='sw'||(M.mode==='one'?i===0:i===1||i===3);
