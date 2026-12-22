@@ -48,6 +48,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax
 #mo select{font:inherit;font-size:16px;color:inherit;height:44px;border:2px solid var(--ink);border-radius:6px;background:var(--field);padding:0 8px}
 #md{display:flex;gap:7px;align-items:center}#md i{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink)}#md i.q{opacity:.35}#md i.on{background:var(--or);opacity:1}
 #pane{display:flex;flex-direction:column;gap:12px}#tabs button{flex:1;font-weight:600}
+#sv{border:3px solid var(--or);font-weight:600}
 #ch{border:2px solid var(--ink);border-radius:6px;padding:14px}
 #ch .v{align-items:center}#ch .v+.v{margin-top:8px}#ch button{padding:0 12px}#key{font-weight:600;min-width:5em;text-align:center}
 #grid h3{font-size:14px;margin:14px 0 4px;color:var(--mut)}
@@ -69,11 +70,11 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax
 a{color:inherit;text-underline-offset:3px}
 .lk{display:inline-flex;align-items:center;min-height:44px}
 .small{font-size:14px;color:var(--mut);margin:0}
-#back{display:none}
+#bk{display:none;gap:8px}h1 button{border:0;padding:0;min-height:0;border-radius:3px;text-align:left}
 [hidden]{display:none!important}
 @media(max-width:680px){
  main{display:block;overflow:hidden}#left,#right{height:100%}#left{border:0}#right{display:none}
- body.open #left,body.open header{display:none}body.open #right{display:flex}#back{display:block;align-self:flex-start}
+ body.open #left,body.open header{display:none}body.open #right{display:flex}#bk{display:flex}
  h1{font-size:32px}}
 #fit,#keys{display:none}
 #sheet canvas,#sheet img{cursor:zoom-in}#sheet:has(#blank:not([hidden]))+#tip{display:none}
@@ -97,11 +98,11 @@ a{color:inherit;text-underline-offset:3px}
  .big main{grid-template-columns:minmax(0,1fr)}.big #left{display:none}
  .big #sheet{position:relative;width:100%;max-width:1150px}.big #sheet canvas,.big #sheet img{width:100%;max-height:none}}
 </style></head><body>
-<header><h1>리얼북 곡 찾기</h1>
+<header><h1><button id="home" title="처음으로">리얼북 곡 찾기</button></h1>
 <input id="q" type="search" autocomplete="off" placeholder="곡 제목 (영어, 한글, 일부만 써도 됩니다)" aria-label="곡 제목 검색">
 <div class="row" id="books" role="group" aria-label="책 고르기"></div></header>
-<main><section id="left" aria-label="검색 결과"><div id="cnt"><span id="n" aria-live="polite"></span><button id="copy" hidden>목록 복사</button></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
-<section id="right" aria-label="악보"><button id="back">← 목록으로</button>
+<main><section id="left" aria-label="검색 결과"><div id="cnt"><span id="n" aria-live="polite"></span><span><button id="h2" hidden>처음으로</button> <button id="copy" hidden>목록 복사</button></span></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
+<section id="right" aria-label="악보"><div id="bk"><button id="back">← 목록으로</button><button id="h3">처음으로</button></div>
 <h2 id="ti"></h2><div class="v" id="vers"></div><p id="where"></p>
 <div class="v"><a id="yt" class="lk" target="_blank" rel="noopener">유튜브에서 듣기</a><button id="lk">곡 링크 복사</button></div>
 <div class="v" id="tabs" role="group" aria-label="보기" hidden><button id="ts">악보</button><button id="tc">코드 진행</button></div>
@@ -1359,7 +1360,7 @@ function draw(){
   s.className='s';s.setAttribute('aria-label',t.t+' 즐겨찾기');s.setAttribute('aria-pressed',fav.has(t.t));
   s.onclick=()=>{fav.has(t.t)?fav.delete(t.t):fav.add(t.t);save('rb-fav',[...fav]);const on=fav.has(t.t);s.textContent=on?'★':'☆';s.setAttribute('aria-pressed',on);if(st.b==='fav')search()};
   li.append(b,s);return li}));
- $('more').hidden=hits.length<=st.max}
+ $('more').hidden=hits.length<=st.max;$('h2').hidden=!st.q&&!st.b}
 const where=t=>t.r.map(r=>B[r.b].n+' '+r.lab).join(', ');
 function chips(){$('books').replaceChildren(...[['','전체'],...['1','2','3','v'].map(b=>[b,B[b].n]),['ch','코드 있는 곡'],['fav','★ 즐겨찾기']].map(([v,n])=>{const b=el('button',n);b.setAttribute('aria-pressed',st.b===v);b.onclick=()=>{st.b=v;st.max=80;chips();search();$('left').scrollTop=0};return b}))}
 function open(t,id,user){
@@ -1470,6 +1471,9 @@ addEventListener('resize',()=>{if(full())place()});
  f.onpointercancel=e=>P.delete(e.pointerId);
  f.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY)},{passive:false});
  f.addEventListener('gesturestart',e=>e.preventDefault())} // Safari's own page zoom would fight the pinch
+// back to how the page looks when it is first opened
+$('home').onclick=$('h2').onclick=$('h3').onclick=()=>{closeFull();big(false);document.body.classList.remove('open');st={q:'',b:'',max:80};$('q').value='';try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ chips();search();$('left').scrollTop=$('right').scrollTop=0;open(T.find(t=>t.t==='It Could Happen To You'),null,false)};
 $('back').onclick=()=>document.body.classList.remove('open');
 $('more').onclick=()=>{st.max+=200;draw()};
 $('copy').onclick=async e=>{const b=e.target,x=hits.map((t,i)=>`${i+1}. ${t.t} (${where(t)})`).join('\n');try{await navigator.clipboard.writeText(x);b.textContent='복사했습니다'}catch{b.textContent='복사하지 못했습니다'}setTimeout(()=>b.textContent='목록 복사',1800)};
