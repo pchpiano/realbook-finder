@@ -88,7 +88,7 @@ a{color:inherit;text-underline-offset:3px}
 <div id="pane"><p id="msg" role="status"></p>
 <div class="v" id="nav" hidden><button id="pv">← 앞 쪽</button><button id="nx">다음 쪽 →</button></div>
 <div id="sheet"><canvas id="cv" hidden></canvas><div id="blank"><svg viewBox="0 0 600 190" role="img" aria-label="빈 오선지"><g id="st" stroke="#111" stroke-width="1.4"></g></svg>
-<p id="bt">이 책의 PDF를 가지고 있으면 여기에서 바로 볼 수 있습니다. 파일은 이 기기 안에만 저장되고 어디로도 올라가지 않습니다.</p>
+<p id="bt">이 책의 PDF(권별 파일이나 통합본)를 가지고 있으면 여기에서 바로 볼 수 있습니다. 파일은 이 기기 안에만 저장되고 어디로도 올라가지 않습니다.</p>
 <div class="v"><button id="pick">내 PDF 열기</button></div></div></div>
 <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
 <div class="v" style="align-items:center"><button id="add" hidden>PDF 더 열기</button></div>
@@ -1307,6 +1307,8 @@ function chords(){
   g.append(...x.split('|').map(b=>{const d=el('div');d.append(...(b==='%'?[el('span','％')]:b.split(' ').map(one)));return d}));return[el('h3',n),g]}))}
 let fav=new Set(load('rb-fav',[])),st={q:'',b:'',max:80},cur=null,ref=null,page=0,hits=[];
 const files={},docs={};
+// one merged PDF of all four books (12 index pages, then vol 1, 2, 3, vocal) stands in for any book not opened on its own
+const ALL={pages:1805,at:{1:12,2:524,3:946,v:1312}},merged=b=>!!files.a&&files[b]===files.a,fill=()=>{if(files.a)for(const b in B)files[b]??=files.a};
 
 function dist(a,b,m){ // edit distance, for typos
  let p=[...Array(b.length+1).keys()];
@@ -1364,9 +1366,9 @@ async function render(){
  const my=++seq,b=ref.b,f=files[b];$('msg').textContent='';
  $('pv').disabled=page<=1;$('nx').disabled=page>=B[b].pages;
  $('blank').hidden=!!f;$('nav').hidden=!f;if(!f){$('cv').hidden=true;return}
- $('msg').textContent='악보를 여는 중…';only(b);
- try{const d=await(docs[b]??=read(f).catch(e=>{delete docs[b];throw e}));
-  const p=await d.getPage(page);if(my!==seq)return;
+ const k=merged(b)?'a':b;$('msg').textContent='악보를 여는 중…';only(k);
+ try{const d=await(docs[k]??=read(f).catch(e=>{delete docs[k];throw e}));
+  const p=await d.getPage(page+(k==='a'?ALL.at[b]:0));if(my!==seq)return;
   if(job){job.cancel();await job.promise.catch(()=>{})}if(my!==seq)return;
   const c=$('cv');c.hidden=false;const w=$('sheet').clientWidth*Math.min(devicePixelRatio||1,2),v=p.getViewport({scale:Math.max(w,900)/p.getViewport({scale:1}).width});
   c.width=v.width;c.height=v.height;job=p.render({canvasContext:c.getContext('2d'),viewport:v});await job.promise;
@@ -1379,15 +1381,15 @@ $('lk').onclick=async e=>{const b=e.target,u=location.href.split('#')[0]+'#p'+re
  setTimeout(()=>b.textContent='곡 링크 복사',1800)};
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('rb',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function put(b,f){const d=await db();return new Promise((ok,no)=>{const x=d.transaction('f','readwrite');x.objectStore('f').put(f,b);x.oncomplete=ok;x.onerror=x.onabort=()=>no(x.error)})}
-async function restore(){try{const d=await db();await Promise.all(Object.keys(B).map(b=>new Promise(ok=>{const r=d.transaction('f').objectStore('f').get(b);r.onsuccess=()=>{if(r.result)files[b]??=r.result;ok()};r.onerror=ok})));if(cur&&Object.keys(files).length)show()}catch{}}
+async function restore(){try{const d=await db();await Promise.all([...Object.keys(B),'a'].map(b=>new Promise(ok=>{const r=d.transaction('f').objectStore('f').get(b);r.onsuccess=()=>{if(r.result)files[b]??=r.result;ok()};r.onerror=ok})));fill();if(cur&&Object.keys(files).length)show()}catch{}}
 async function take(list){
  const bad=[],kept=[];
  for(const f of list){$('msg').textContent=f.name+' 확인하는 중…';
-  try{const d=await read(f),b=Object.keys(B).find(b=>B[b].pages===d.numPages);
+  try{const d=await read(f),b=d.numPages===ALL.pages?'a':Object.keys(B).find(b=>B[b].pages===d.numPages);
    if(!b){const g=Object.keys(B).find(b=>B[b].re.test(f.name));bad.push(`${f.name}은 ${d.numPages}쪽이라 ${g?B[g].n+' '+B[g].pages+'쪽 판본':'네 권의 판본'}과 맞지 않습니다.`);d.destroy();continue}
-   d.destroy();files[b]=f;try{await put(b,f)}catch{kept.push(B[b].n)}}
+   d.destroy();files[b]=f;try{await put(b,f)}catch{kept.push(b==='a'?'통합본':B[b].n)}}
   catch(e){bad.push(`${f.name}을 열지 못했습니다 (${e?.message||e}).`)}}
- if(kept.length)bad.push(`${kept.join(', ')}은 저장 공간이 부족해 이 창을 닫을 때까지만 보입니다.`);
+ fill();if(kept.length)bad.push(`${kept.join(', ')}은 저장 공간이 부족해 이 창을 닫을 때까지만 보입니다.`);
  if(!files[ref.b]){const r=cur.r.find(r=>files[r.b]);if(r){ref=r;page=r.pdf}}
  $('msg').textContent='';show();if(bad.length){++seq;const m=bad.join(' ');if(files[ref.b])render().then(()=>$('msg').textContent=m);else $('msg').textContent=m}}
 $('pick').onclick=$('add').onclick=()=>$('file').click();
