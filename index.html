@@ -7,7 +7,7 @@
 <meta property="og:title" content="리얼북 곡 찾기"><meta property="og:description" content="재즈 스탠더드 제목을 치면 리얼북 몇 권 몇 쪽인지 찾아 줍니다. 코드 진행 조옮김과 메트로놈도 있습니다.">
 <meta name="theme-color" content="#a9dfe6" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f3c44" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-title" content="리얼북">
-<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Do+Hyeon&family=Permanent+Marker&display=swap">
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#a9dfe6,#0f3c44);--bg:light-dark(#fff,#0b1c20);--ink:light-dark(#101415,#eef5f5);--mut:light-dark(#4a5a5d,#a5b9bc);--line:light-dark(#c9d6d8,#29444a);--or:#f5a623;--sel:light-dark(#fdeccb,#4a3510);--field:light-dark(#fff,#0b1c20)}
@@ -40,6 +40,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax
 #more{margin:16px}
 #links{display:flex;flex-wrap:wrap;gap:0 18px;padding:4px 16px;border-bottom:1px solid var(--line)}#links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;overflow-wrap:anywhere}
 #my{padding:4px 16px 8px;border-bottom:1px solid var(--line)}#yl{display:contents}#yl span{display:inline-flex;align-items:center;margin-right:16px;max-width:100%}#yl a{font-weight:600;overflow-wrap:anywhere}
+#ia{min-height:44px;font-size:14px;border-width:1px;margin-left:8px}#ih{margin:8px 0}
+@media (display-mode:standalone){#met{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 #ya{min-height:44px;font-size:14px;border-width:1px;border-style:dashed}#yl button{border:0;min-width:44px;padding:0}
 #yf{display:grid;gap:8px;margin-top:8px}#yf input{width:100%;height:46px;font-size:16px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;background:var(--field)}
 #met{background:var(--sky);border-top:2px solid var(--ink);padding:8px max(12px,2.5vw)}
@@ -105,7 +107,7 @@ a{color:inherit;text-underline-offset:3px}
 <header><h1><button id="home" title="처음으로">리얼북 곡 찾기</button></h1>
 <input id="q" type="search" autocomplete="off" placeholder="곡 제목 (영어, 한글, 일부만 써도 됩니다)" aria-label="곡 제목 검색">
 <div class="row" id="books" role="group" aria-label="책 고르기"></div></header>
-<main><section id="left" aria-label="검색 결과"><nav id="links" aria-label="링크" hidden></nav><div id="my"><span id="yl"></span><button id="ya" aria-expanded="false" aria-controls="yf">+ 링크 추가</button><form id="yf" hidden><input id="yn" maxlength="40" autocomplete="off" placeholder="이름 (예: 연습 영상)" aria-label="링크 이름"><input id="yu" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="주소 붙여넣기 (유튜브 등)" aria-label="링크 주소"><div class="v"><button>저장</button><button type="button" id="yc">닫기</button></div><p class="small" id="ye" role="status"></p></form></div><div id="cnt"><span id="n" aria-live="polite"></span><span><button id="h2" hidden>처음으로</button> <button id="copy" hidden>목록 복사</button></span></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
+<main><section id="left" aria-label="검색 결과"><nav id="links" aria-label="링크" hidden></nav><div id="my"><span id="yl"></span><button id="ya" aria-expanded="false" aria-controls="yf">+ 링크 추가</button><button id="ia" aria-expanded="false" aria-controls="ih" hidden>앱으로 설치</button><p class="small" id="ih" role="status" hidden></p><form id="yf" hidden><input id="yn" maxlength="40" autocomplete="off" placeholder="이름 (예: 연습 영상)" aria-label="링크 이름"><input id="yu" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="주소 붙여넣기 (유튜브 등)" aria-label="링크 주소"><div class="v"><button>저장</button><button type="button" id="yc">닫기</button></div><p class="small" id="ye" role="status"></p></form></div><div id="cnt"><span id="n" aria-live="polite"></span><span><button id="h2" hidden>처음으로</button> <button id="copy" hidden>목록 복사</button></span></div><ul id="list"></ul><button id="more" hidden>더 보기</button></section>
 <section id="right" aria-label="악보"><div id="bk"><button id="back">← 목록으로</button><button id="h3">처음으로</button></div>
 <h2 id="ti"></h2><div class="v" id="vers"></div><p id="where"></p>
 <div class="v"><a id="yt" class="lk" target="_blank" rel="noopener">유튜브에서 듣기</a><button id="lk">곡 링크 복사</button></div>
@@ -1530,6 +1532,15 @@ function start(d){
  d=d||{};if(d.st)st=d.st;$('q').value=st.q;chips();search();
  if(!fromHash()){const t=T.find(t=>t.t===(d.t||'It Could Happen To You'));open(t,null,false);if(d.open)document.body.classList.add('open')}
  restore()}
+// install as an app
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);let ask=null;
+if(app)navigator.storage?.persist?.().catch(()=>{});else $('ia').hidden=!(ios||/Android/.test(navigator.userAgent));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!app)$('ia').hidden=false});
+addEventListener('appinstalled',()=>{ask=null;$('ia').hidden=$('ih').hidden=true});
+$('ia').onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();return}
+ $('ih').textContent=ios?'사파리에서 이 페이지를 열고 공유 버튼 → "홈 화면에 추가" → "추가"를 누르세요.':'크롬에서 이 페이지를 열고 오른쪽 위 ⋮ → "홈 화면에 추가" 또는 "앱 설치"를 누르세요.';
+ $('ih').hidden=!$('ih').hidden;$('ia').setAttribute('aria-expanded',!$('ih').hidden)};
 fetch('links.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
  const L=t.split(/\r?\n/).filter(x=>x.trim()&&!/^\s*[#\ufeff]*#/.test(x)).map(x=>{const m=x.match(/https?:\/\/\S+/);return m&&[x.slice(0,m.index).replace(/[\s|｜:：,\ufeff-]+$/,'').replace(/^[\s\ufeff]+/,'')||m[0],m[0]]}).filter(Boolean);
  $('links').replaceChildren(...L.map(([n,u])=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}));$('links').hidden=!L.length}).catch(()=>{});
