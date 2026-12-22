@@ -76,6 +76,13 @@ a{color:inherit;text-underline-offset:3px}
  body.open #left,body.open header{display:none}body.open #right{display:flex}#back{display:block;align-self:flex-start}
  h1{font-size:32px}}
 #fit,#keys{display:none}
+#sheet canvas,#sheet img{cursor:zoom-in}#sheet:has(#blank:not([hidden]))+#tip{display:none}
+#full{position:fixed;inset:0;z-index:50;background:#fff;color:#101415}
+#fs{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#fs canvas,#fs img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none}
+#fm{position:absolute;inset:40% 24px auto;text-align:center;margin:0;pointer-events:none}
+#full button{position:absolute;border-color:#101415;background:#ffffffe0;color:#101415;min-width:52px;min-height:48px;font-weight:600}
+#fx{top:12px;right:12px}#fp{bottom:14px;left:12px}#fn{bottom:14px;right:12px}
 @media(min-width:1100px){
  header{display:flex;align-items:center;gap:20px;padding:10px 20px}h1{font-size:28px;margin:0;flex:none}#q{flex:1 1 260px;height:46px;font-size:17px}.row{margin:0;flex:0 1 auto}
  main{grid-template-columns:clamp(260px,22vw,340px) minmax(0,1fr)}
@@ -83,7 +90,7 @@ a{color:inherit;text-underline-offset:3px}
  #pane{display:contents}#right>*,#pane>*{grid-column:2;margin:0 0 12px}
  #sheet{grid-column:1;grid-row:1/-1;justify-self:center;position:sticky;top:0;margin:0}
  #sheet canvas,#sheet img{width:auto;max-width:100%;max-height:calc(100cqh - 2px)}#blank{max-width:620px}
- #right h2{font-size:32px}#nav{order:1}#msg{order:2}#ch{order:3}#pane>.v:not(#nav){order:4}#right>.small{order:5}
+ #right h2{font-size:32px}#nav{order:1}#msg{order:2}#ch{order:3}#pane>.v:not(#nav),#tip{order:4}#right>.small{order:5}
  .bars div{font-size:15px;min-height:44px;padding:4px;gap:2px 6px}#ch{padding:12px}#ch button{padding:0 8px;font-size:14px}#ch .v{gap:6px}#key{min-width:3.6em}
  #nav{display:grid;grid-template-columns:1fr 1fr}#nav button{padding:0 6px}
  #fit{display:block}#keys{display:block}
@@ -104,13 +111,15 @@ a{color:inherit;text-underline-offset:3px}
 <div id="sheet"><canvas id="cv" hidden></canvas><div id="blank"><svg viewBox="0 0 600 190" role="img" aria-label="빈 오선지"><g id="st" stroke="#111" stroke-width="1.4"></g></svg>
 <p id="bt">이 책의 PDF(권별 파일이나 통합본)를 가지고 있으면 여기에서 바로 볼 수 있습니다. 파일은 이 기기 안에만 저장되고 어디로도 올라가지 않습니다.</p>
 <div class="v"><button id="pick">내 PDF 열기</button></div></div></div>
+<p class="small" id="tip">악보를 누르면 전체 화면으로 볼 수 있습니다.</p>
 <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
 <div class="v" style="align-items:center"><button id="add" hidden>PDF 더 열기</button></div>
 </div>
 <p class="small" id="have"></p>
 <p class="small">쪽수는 1권 5판(512쪽), 2권(422쪽), 3권(366쪽), 보컬북(493쪽) PDF 기준입니다. 다른 판본은 쪽수가 다릅니다.</p>
-<p class="small" id="keys">단축키: ← → 쪽 넘기기, / 검색창, 검색창에서 ↑ ↓ 곡 이동, Esc 크게 보기 끝내기</p>
+<p class="small" id="keys">단축키: ← → 쪽 넘기기, / 검색창, 검색창에서 ↑ ↓ 곡 이동, Esc 전체 화면이나 크게 보기 끝내기</p>
 </section></main>
+<div id="full" role="dialog" aria-modal="true" aria-label="악보 전체 화면" hidden><div id="fs"></div><p id="fm" role="status"></p><button id="fp">← 앞 쪽</button><button id="fn">다음 쪽 →</button><button id="fx">✕ 닫기</button></div>
 <section id="met" aria-label="메트로놈"><div class="mr"><button id="mp" aria-pressed="false">▶ 박자</button><button id="m1" aria-label="템포 내리기">−</button><input id="mb" type="number" inputmode="numeric" min="30" max="320" aria-label="템포 BPM"><button id="m2" aria-label="템포 올리기">+</button><div id="md" aria-hidden="true"></div><button id="mx" aria-expanded="false" aria-controls="mo">설정</button></div>
 <div class="mr" id="mo" hidden><button id="mt">탭해서 템포 맞추기</button><label>박자 <select id="ms"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="5">5/4</option><option value="6">6/8</option><option value="7">7/4</option></select></label><label>클릭 <select id="mm"><option value="all">모든 박</option><option value="24">2·4박만</option><option value="one">첫 박만</option><option value="sw">스윙 8분</option></select></label></div></section>
 <script>
@@ -1354,6 +1363,7 @@ function draw(){
 const where=t=>t.r.map(r=>B[r.b].n+' '+r.lab).join(', ');
 function chips(){$('books').replaceChildren(...[['','전체'],...['1','2','3','v'].map(b=>[b,B[b].n]),['ch','코드 있는 곡'],['fav','★ 즐겨찾기']].map(([v,n])=>{const b=el('button',n);b.setAttribute('aria-pressed',st.b===v);b.onclick=()=>{st.b=v;st.max=80;chips();search();$('left').scrollTop=0};return b}))}
 function open(t,id,user){
+ closeFull();
  cur=t;ref=t.r.find(r=>r.id===id)||t.r.find(r=>r.b===st.b)||t.r.find(r=>files[r.b])||t.r[0];page=ref.pdf;
  if(user&&tempo[t.t]&&!tick)setBpm(tempo[t.t]);
  if(user){document.body.classList.add('open');$('right').scrollTop=0}
@@ -1385,7 +1395,7 @@ async function render(){
  try{const d=await(docs[k]??=read(f).catch(e=>{delete docs[k];throw e}));
   const p=await d.getPage(page+(k==='a'?ALL.at[b]:0));if(my!==seq)return;
   if(job){job.cancel();await job.promise.catch(()=>{})}if(my!==seq)return;
-  const c=$('cv');c.hidden=false;const w=(wide.matches?Math.min(1150,$('right').clientWidth-350):$('sheet').clientWidth)*Math.min(devicePixelRatio||1,2),v=p.getViewport({scale:Math.max(w,900)/p.getViewport({scale:1}).width});
+  const c=$('cv');c.hidden=false;const w=full()?1700:(wide.matches?Math.min(1150,$('right').clientWidth-350):$('sheet').clientWidth)*Math.min(devicePixelRatio||1,2),v=p.getViewport({scale:Math.max(w,900)/p.getViewport({scale:1}).width});
   c.width=v.width;c.height=v.height;job=p.render({canvasContext:c.getContext('2d'),viewport:v});await job.promise;
   if(my===seq)$('msg').textContent=page===ref.pdf?'':`PDF ${page}페이지를 보는 중`}
  catch(e){if(my===seq&&e.name!=='RenderingCancelledException')$('msg').textContent='악보를 열지 못했습니다: '+e.message}}
@@ -1425,13 +1435,41 @@ $('sv').onclick=async()=>{const b=$('sv'),t=cur,rr=ref,pg=page,done=m=>{b.textCo
  try{const o=await shot();await keep((t.t+' ('+B[rr.b].n+' '+(pg===rr.pdf?rr.lab:'PDF '+pg+'페이지')+')').replace(/[\\/:*?"<>|]/g,'')+'.'+o.ext,o.blob);done('저장했습니다')}
  catch(e){const c=typeof e?.code==='string'?e.code:e?.name;if(c==='declined'||c==='AbortError')done('이미지 저장');else if(c==='NotAllowedError')done('한 번 더 눌러 주세요');else{done('저장하지 못했습니다');$('msg').textContent=/unavail|not_granted|capab/.test(c)?'이 화면에서는 저장할 수 없습니다. 브라우저에서 이 페이지를 열거나 악보를 길게 눌러 저장해 주세요.':'이미지를 저장하지 못했습니다: '+(e?.message||c)}}
  finally{b.disabled=false}};
+const full=()=>!$('full').hidden;
 const big=on=>{document.body.classList.toggle('big',on);$('fit').textContent=on?'한 화면에 맞추기':'크게 보기';$('fit').setAttribute('aria-pressed',on);$('right').scrollTop=0};
 $('fit').onclick=()=>big(!document.body.classList.contains('big'));$('q').onfocus=()=>big(false);wide.onchange=()=>{big(false);if(cur)show()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
- if(e.key==='/'){e.preventDefault();$('q').focus();$('q').select()}
- else if(e.key==='Escape')big(false);
+ if(e.key==='/'&&!full()){e.preventDefault();$('q').focus();$('q').select()}
+ else if(e.key==='Escape')full()?closeFull():big(false);
  else{const b=e.key==='ArrowLeft'?$('pv'):e.key==='ArrowRight'?$('nx'):null;if(b&&b.offsetParent&&!b.disabled){e.preventDefault();b.click();$('right').scrollTop=0}}});
-$('pv').onclick=()=>{page--;render()};$('nx').onclick=()=>{page++;render()};
+$('pv').onclick=$('fp').onclick=()=>turn(-1);$('nx').onclick=$('fn').onclick=()=>turn(1);
+// ---- full screen: the chart element itself moves into the overlay, then pinch, drag, double tap or wheel ----
+const Z={s:1,x:0,y:0,w:0,h:0};
+const pic=()=>['cv'].map($).find(e=>!e.hidden);
+function put2(){const e=pic(),f=$('fs'),W=f.clientWidth,H=f.clientHeight,at=(v,d,V)=>d<=V?(V-d)/2:Math.min(0,Math.max(V-d,v));if(!e)return;
+ Z.x=at(Z.x,Z.w*Z.s,W);Z.y=at(Z.y,Z.h*Z.s,H);e.style.width=Z.w+'px';e.style.height=Z.h+'px';e.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`}
+function place(){const e=pic(),f=$('fs'),W=f.clientWidth,H=f.clientHeight;$('fm').textContent=e?'':$('msg').textContent||$('bt').textContent;$('fp').disabled=$('pv').disabled;$('fn').disabled=$('nx').disabled;if(!e)return;
+ const a=(e.naturalWidth||e.width)/(e.naturalHeight||e.height);Z.w=Math.min(W,H*a);Z.h=Z.w/a;Z.s=H<520&&W>H?W/Z.w:1;Z.x=Z.y=0;put2()} // a phone on its side starts at full width
+function zoom(k,x,y){const n=Math.min(6,Math.max(1,Z.s*k));Z.x=x-(x-Z.x)*n/Z.s;Z.y=y-(y-Z.y)*n/Z.s;Z.s=n;put2()}
+async function turn(d){if(page+d<1||page+d>B[ref.b].pages)return;page+=d;const p=render();if(full()){$('fm').textContent='';await p;if(full())place()}}
+async function openFull(){if(full()||!pic())return;$('full').hidden=false;$('fs').append($('cv'));try{$('full').requestFullscreen?.()?.catch(()=>{})}catch{}
+ place();$('fx').focus({preventScroll:true});if(!$('cv').hidden&&files[ref.b]){await render();if(full())place()}}
+function closeFull(){if(!full())return;$('full').hidden=true;$('sheet').prepend($('cv'));for(const e of[$('cv')])e.removeAttribute('style');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('cv').onclick=openFull;$('fx').onclick=closeFull;
+let wasFs=false;addEventListener('fullscreenchange',()=>{if(wasFs&&!document.fullscreenElement)closeFull();wasFs=!!document.fullscreenElement;if(full())place()});
+addEventListener('resize',()=>{if(full())place()});
+{const f=$('fs'),P=new Map();let t0,x0,y0,moved,many,tap=0,tx=0,ty=0;
+ f.onpointerdown=e=>{if(e.button)return;try{f.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===1){t0=e.timeStamp;x0=e.clientX;y0=e.clientY;moved=many=false}else many=true};
+ f.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+  if(P.size===2){const q=[...P].find(([k])=>k!==e.pointerId)[1],d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])||1;Z.x+=(n[0]-o[0])/2;Z.y+=(n[1]-o[1])/2;zoom(d(n,q)/d(o,q),(n[0]+q[0])/2,(n[1]+q[1])/2)}
+  else if(P.size===1){if(Math.hypot(n[0]-x0,n[1]-y0)>8)moved=true;Z.x+=n[0]-o[0];Z.y+=n[1]-o[1];put2()}
+  P.set(e.pointerId,n)};
+ f.onpointerup=e=>{if(!P.delete(e.pointerId)||P.size||many)return;const dx=e.clientX-x0,dy=e.clientY-y0;
+  if(moved){if(Z.w*Z.s<=f.clientWidth+1&&Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&e.timeStamp-t0<800)turn(dx<0?1:-1);return}
+  if(e.timeStamp-tap<320&&Math.hypot(e.clientX-tx,e.clientY-ty)<40){tap=0;if(Z.s>1.05)place();else zoom(2.4,e.clientX,e.clientY)}else{tap=e.timeStamp;tx=e.clientX;ty=e.clientY}};
+ f.onpointercancel=e=>P.delete(e.pointerId);
+ f.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY)},{passive:false});
+ f.addEventListener('gesturestart',e=>e.preventDefault())} // Safari's own page zoom would fight the pinch
 $('back').onclick=()=>document.body.classList.remove('open');
 $('more').onclick=()=>{st.max+=200;draw()};
 $('copy').onclick=async e=>{const b=e.target,x=hits.map((t,i)=>`${i+1}. ${t.t} (${where(t)})`).join('\n');try{await navigator.clipboard.writeText(x);b.textContent='복사했습니다'}catch{b.textContent='복사하지 못했습니다'}setTimeout(()=>b.textContent='목록 복사',1800)};
